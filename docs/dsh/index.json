@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Page BigBang Skill",
+    "zh": "Page BigBang Skill"
+  },
+  "plugins": [
+    {
+      "name": "dsh-plugin-pagebigbang",
+      "title": "Page BigBang Skill",
+      "description": "Edit HTML reports and export a clean final copy. Noncommercial use only.",
+      "icon": "../icon.svg",
+      "author": "Woshidawenxi",
+      "homepage": "https://github.com/Woshidawenxi/PageBigBang-Skill",
+      "repository": {
+        "url": "https://github.com/Woshidawenxi/PageBigBang-Skill"
+      },
+      "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1796852449,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Woshidawenxi/PageBigBang-Skill",
+            "commit": "550058f78dc19922c029ed6eb720a1c0a6b8ba07"
+          }
+        }
+      ]
+    }
+  ]
+}
