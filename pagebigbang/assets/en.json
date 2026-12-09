@@ -47,5 +47,9 @@
   "备注已完成": "Note completed",
   "截图保存失败": "Screenshot could not be saved",
   "未连接截图保存服务，请用本机脚本重新打开页面": "Screenshot service unavailable. Run the local attachment script again.",
-  "拖动面板": "Drag panel"
+  "拖动面板": "Drag panel",
+  "按 Esc 恢复编辑入口": "Press Esc to bring the editor back",
+  "演示模式 · Esc 返回": "Present · Esc to return",
+  "导出无按钮 HTML": "Export clean HTML",
+  "已生成定稿副本；相对路径资源请随文件一起交付。": "Final copy created. Include any linked local assets when sharing."
 }

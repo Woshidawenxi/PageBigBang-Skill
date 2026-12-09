@@ -2,6 +2,10 @@
 name: pagebigbang
 description: Automatically attach the PageBigBang editing control when delivering HTML reports, dashboards, visualizations or interactive documents, even when the user does not mention editing.
 ---
+
+## Presentation and handoff
+Enable editing for drafts and reviews. For public pages, client delivery or a final presentation, deliver HTML without the editor by default. To keep edits to an existing draft, choose **Export clean HTML** and keep the working copy separately. The export includes applied edits, moves and splits. Editor controls, review notes, screenshot paths and pairing credentials are excluded. Keep relative assets alongside the file. Dynamic reports still require their original services. For a live presentation, choose **Present · Esc to return** to hide all editor UI until Esc or reload. This hides the interface only and does not sanitize the draft for sharing.
+
 After generating a user-facing HTML file, run the bundled helper once per final entry point. Skip if a clean HTML deliverable is requested. For an existing document, write a sibling copy with -o to preserve the original and asset paths.
 
     python "<skill>/scripts/attach.py" report.html --agent
