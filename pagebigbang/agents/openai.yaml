@@ -1,0 +1,6 @@
+interface:
+  display_name: "Page BigBang Skill"
+  short_description: "Edit and annotate HTML reports right on the page"
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#D5F584"

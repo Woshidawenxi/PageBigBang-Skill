@@ -1,0 +1,160 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PageBigBang · HTML 局部编辑</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edece5;color:#202b30;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header{background:#152f34;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:24px}header b{font:700 26px Georgia}header span{overflow-wrap:anywhere}main{display:grid;grid-template-columns:minmax(0,1fr) 350px;height:calc(100vh - 59px)}.canvas{display:flex;flex-direction:column;min-height:0}.tools,aside{padding:16px;background:#fffdf6}.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #c0c8bd}iframe{width:100%;height:100%;background:white;border:0}aside{overflow:auto;border-left:1px solid #bdc9c4}button,textarea,input{font:inherit}button,.upload{border:1px solid #afbdb7;background:#f3f5ef;border-radius:6px;padding:7px 12px;cursor:pointer;color:#203e39}button.primary{background:#14594a;color:white;border-color:#14594a}button:disabled{opacity:.55}.row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}h2{font-size:18px;margin:4px 0 12px}textarea{border:1px solid #afbbb4;padding:10px;width:100%;min-height:115px;border-radius:6px}figure{display:inline-block;max-width:100%;margin:5px}figure img{width:120px;height:80px;object-fit:contain}small,output{display:block;color:#46625c;overflow-wrap:anywhere}#list button{display:block;width:100%;text-align:left;margin:6px 0}hr{border:0;border-top:1px solid #d2dad4;margin:20px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:12px}@media(max-width:760px){main{display:block;height:auto}iframe{height:52vh}aside{border-left:0}}
+</style>
+<header><b>PageBigBang</b><span id="filename"></span></header>
+<main><section class="canvas"><div class="tools"><label><input type="checkbox" id="outline" checked> 显示块边界</label><button id="level" class="primary">① 整卡 · 再炸一层</button><button id="resetOrder" disabled>恢复原顺序</button><small id="guide">按住标题、正文或空白处拖动整卡排序。双击改字，单击写备注。</small></div><iframe id="view" title="可选块页面预览" sandbox="allow-same-origin"></iframe></section>
+<aside><h2>块评论</h2><p id="selected">先在左侧选中要改的内容。</p><textarea id="comment" disabled placeholder="写下修改意见，也可以直接粘贴已标注的截图"></textarea>
+<div class="row"><label class="upload">附上截图<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple hidden></label><button id="clear">撤销此块修改</button></div><div id="photos"></div><details><summary>对应源码</summary><pre id="code"></pre></details>
+<hr><h2 id="count">本次修改</h2><div id="list"></div><div class="row"><button class="primary" id="direct">保存文字与顺序</button><button id="apply">一键修改副本</button><button id="download">导出修改单</button><label class="upload">导入模型响应<input id="response" type="file" accept=".json" hidden></label></div><small>一键修改会通过本机 Codex CLI 将所选块的源码、批注和截图发送给配置的模型。</small><output id="status" role="status"></output></aside></main>
+<script>
+const $=id=>document.getElementById(id), token="__TOKEN__";
+let doc, frame, active, notes={},busy=false, drag, pristine={};
+const element=id=>frame.querySelector('[data-pbb="'+id+'"]');
+const label=id=>{const el=element(id);return el.tagName.toLowerCase()+' · '+((el.querySelector('h1,h2,h3')?.textContent||el.innerText).trim().slice(0,30)||el.alt||'#'+id)};
+function note(id){return notes[id]??={id,comment:'',move:[0,0],images:[],texts:{}}}
+function filled(){return Object.values(notes).filter(n=>innerOrder(n.id).length||Object.keys(n.texts||{}).length||n.comment.trim()||n.images.length)}
+function remember(){try{localStorage.setItem('pbb:order:'+doc.hash,JSON.stringify(orders()));localStorage.setItem('pbb:card-v2:'+doc.hash,JSON.stringify(filled().map(n=>({...n,inner:innerOrder(n.id).map(g=>({base:g.base,seq:ids(g)}))}))))}catch{$('status').textContent='浏览器存储已满，请导出修改单保存截图。'}}
+function list(){const all=filled(),sorted=orders().length>0||inside.some(g=>ids(g).join()!==g.base.join());$('resetOrder').disabled=!sorted;$('count').textContent='本次修改 · '+all.length+' 个内容修改'+(sorted?' · 已调整顺序':'');$('list').replaceChildren();for(const n of all){const b=document.createElement('button');b.textContent=label(n.id);b.onclick=()=>{select(n.id);element(n.id).scrollIntoView({block:'center'})};$('list').append(b)}$('apply').disabled=busy||(!all.length&&!sorted);$('download').disabled=!all.length&&!sorted;$('direct').disabled=busy||(!all.some(changed)&&!sorted)}
+function select(id){if(!id)return;active=id;frame.querySelector('[data-selected]')?.removeAttribute('data-selected');const el=element(id);el.setAttribute('data-selected','');const n=note(id);$('selected').textContent=label(id)+'　整块备注';$('code').textContent=doc.source.slice(...doc.ranges[id]);$('comment').disabled=false;$('comment').value=n.comment;$('photos').replaceChildren();n.images.forEach((url,i)=>{const fig=document.createElement('figure'),img=new Image(),b=document.createElement('button');img.src=url;b.textContent='移除';b.onclick=()=>{n.images.splice(i,1);update()};fig.append(img,b);$('photos').append(fig)});list()}
+function update(){remember();select(active)}
+function move(id){const el=element(id),[x,y]=note(id).move;if(x||y)el.style.translate=x+'px '+y+'px';else el.style.translate=pristine[id]||''}
+$('comment').oninput=()=>{note(active).comment=$('comment').value;remember();list()};
+async function attach(files){if(!active)return;const id=active;for(const f of files){if(!['image/png','image/jpeg','image/webp'].includes(f.type))continue;const url=await new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(f)});note(id).images.push(url)}update()}
+$('upload').onchange=e=>{attach([...e.target.files]);e.target.value=''};
+function paste(e){const files=[...e.clipboardData.files];if(files.length&&active){e.preventDefault();attach(files)}}document.addEventListener('paste',paste);
+$('clear').onclick=()=>{if(active){for(const g of inside.filter(g=>g.owner===active))sequence(g,g.base);for(const r of records[active])r.node.data=r.original;delete notes[active];update()}};
+$('outline').onchange=()=>frame.documentElement.classList.toggle('guides',$('outline').checked);
+async function submit(mode,edits,batch=filled()){if(busy)return;const payload=JSON.stringify({hash:doc.hash,orders:orders(),notes:batch.map(n=>({...n,comment:[n.comment,innerOrder(n.id).length?"请保留用户在预览中调整好的块内顺序与文字，以以下片段为基础修改："+replacement(n).replacement:"",...Object.entries(n.texts||{}).map(([i,v])=>"将本块第 "+(+i+1)+" 段文本 "+JSON.stringify(records[n.id][i].original)+" 改为 "+JSON.stringify(v))].filter(Boolean).join("\n")})),edits});busy=true;list();$('status').textContent=mode==='apply'?'模型正在处理本批意见…':'正在整理…';try{const r=await fetch('/'+mode,{method:'POST',headers:{'Content-Type':'application/json','X-PageBigBang':token},body:payload});const data=await r.json();if(!r.ok)throw Error(data.error||r.status);if(mode!=='prompt'){$('status').textContent='已另存为 '+data.file}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='PageBigBang-修改单.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('status').textContent='已导出含截图的修改单。'}}catch(e){$('status').textContent=e.message}finally{busy=false;list()}}
+$('apply').onclick=()=>submit('apply');$('download').onclick=()=>submit('prompt');
+$('response').onchange=async e=>{try{const result=JSON.parse(await e.target.files[0].text());await submit('import',result.edits)}catch(err){$('status').textContent=err.message}finally{e.target.value=''}};
+const records={},groups=[],inside=[];
+let deep=null;
+function scope(){for(const g of inside)for(const id of g.base)element(id).toggleAttribute('data-bang-inner',g.owner===deep);
+ $('level').textContent=deep?'② 块内 · 返回整卡':'① 整卡 · 再炸一层';
+ $('guide').textContent=deep?'拖动同组的标题、段落或列表项换位。双击改字，备注仍属于整张卡片。':'按住卡片任意文字或空白处拖动。选中卡片后可再炸一层。'}
+$('level').onclick=()=>{if(deep)deep=null;else{const id=active||inside[0]?.owner;if(!inside.some(g=>g.owner===id)){$('status').textContent='这张卡片没有可互换的同级内容。';return}deep=id;select(id)}scope()};
+function innerOrder(id){return inside.filter(g=>g.owner===id&&ids(g).join()!==g.base.join())}
+
+function ids(g){return [...g.parent.children].map(e=>e.dataset.pbb).filter(id=>g.base.includes(id))}
+function orders(){return groups.map(g=>({slots:g.base,sequence:ids(g)})).filter(g=>g.slots.join()!==g.sequence.join())}
+function sequence(g,seq){const first=element(ids(g)[0]);const mark=frame.createComment('sort');g.parent.insertBefore(mark,first);for(const id of seq)mark.before(element(id));mark.remove()}
+$('resetOrder').onclick=()=>{for(const g of [...groups,...inside])sequence(g,g.base);remember();list()};
+
+const changed=n=>innerOrder(n.id).length||Object.keys(n.texts||{}).length>0;
+function textNodes(root){
+ const walk=root.ownerDocument.createTreeWalker(root,4),out=[];
+ while(walk.nextNode()){const t=walk.currentNode;if(t.data.trim()&&!t.parentElement?.closest('script,style,textarea,template,svg,select'))out.push(t)}
+ return out;
+}
+function replacement(n){
+ const original=doc.source.slice(...doc.ranges[n.id]),tpl=document.createElement('template');
+ let tagged=original;const offset=doc.ranges[n.id][0], offsetEnd=doc.ranges[n.id][1];
+ const marks=inside.filter(g=>g.owner===n.id).flatMap(g=>g.base).map(id=>[id,doc.ranges[id][0]-offset]).sort((a,b)=>b[1]-a[1]);
+ for(const [id,start] of marks){const idx=start+tagged.slice(start).match(/^<[\w:-]+/)[0].length;tagged=tagged.slice(0,idx)+' data-bang-src="'+id+'"'+tagged.slice(idx)}
+ tpl.innerHTML=tagged;const root=tpl.content.firstElementChild,ts=textNodes(root);
+ for(const [i,v] of Object.entries(n.texts||{})){if(ts[i]?.data!==records[n.id][i].original)throw Error('文字位置与源码不一致，未保存');ts[i].data=v}
+ for(const g of innerOrder(n.id)){const elems=ids(g).map(id=>root.querySelector('[data-bang-src="'+id+'"]'));const mark=document.createComment('');root.querySelector('[data-bang-src="'+g.base[0]+'"]').before(mark);for(const e of elems)mark.before(e);mark.remove()}
+ root.querySelectorAll('[data-bang-src]').forEach(e=>e.removeAttribute('data-bang-src'));
+ if(n.move.some(Boolean))root.style.translate=n.move.map(x=>x+'px').join(' ');
+ return {id:n.id,replacement:root.outerHTML}
+}
+$('direct').onclick=()=>{try{const batch=filled().filter(changed);submit('import',batch.map(replacement),batch)}catch(e){$('status').textContent=e.message}};
+function setup(){
+ frame=$('view').contentDocument;const css=frame.createElement('style');
+ css.textContent=`.bang-sorting,.bang-sorting *{overflow-anchor:none!important;user-select:none!important;cursor:grabbing!important}[data-bang-card]:has(>[data-bang-grip]:not([hidden])){cursor:grab;touch-action:pan-x}[data-bang-inner]{outline:1px dashed #60a894;outline-offset:-1px;cursor:grab}[data-bang-inner]:hover{outline:2px solid #188369}[data-bang-edit]{user-select:text!important}[data-bang-slot]{position:absolute!important;inset:0!important;z-index:999999;box-sizing:border-box;pointer-events:none;display:grid;place-items:center;border:2px dashed #479981;border-radius:inherit;background:#e1f0e9;color:#115744;font:bold 16px/1.6 system-ui;text-align:center}.guides [data-bang-card]{outline:1px dashed #50957d;outline-offset:-1px}[data-bang-card]:hover{outline:2px solid #329c83}[data-bang-card][data-selected]{outline:2px solid #087e67;outline-offset:-2px}[data-bang-grip]{position:absolute!important;top:3px;right:4px;z-index:1000;cursor:grab;touch-action:none;opacity:0;background:#12614f;color:white;border:0;border-radius:5px;padding:3px 8px;font:12px/1.6 system-ui}[data-bang-card]:hover>[data-bang-grip],[data-selected]>[data-bang-grip],[data-bang-grip]:focus{opacity:1}[data-bang-edit]{cursor:text;outline:2px solid #467fa7;background:#f4fbff;color:#122d38}`;frame.head.append(css);
+ const chosen=[];
+ function add(el){if(el.hasAttribute('data-pbb')&&!chosen.some(c=>c.contains(el)||el.contains(c)))chosen.push(el)}
+ for(const sel of ['article,.card,[data-card],[role="article"]','section','header,aside,nav,footer','main > div,body > div','main'])frame.querySelectorAll(sel).forEach(add);
+ for(const el of chosen){
+  const id=el.dataset.pbb;el.setAttribute('data-bang-card','');pristine[id]=el.style.translate;
+  records[id]=textNodes(el).map(node=>({node,original:node.data}));
+  for(const [i,v] of Object.entries(notes[id]?.texts||{}))if(records[id][i])records[id][i].node.data=v;
+  if(notes[id])notes[id].move=[0,0];
+  if(frame.defaultView.getComputedStyle(el).position==='static')el.style.position='relative';
+  const grip=frame.createElement('button');grip.type='button';grip.dataset.bangGrip='';grip.textContent='⠿ 拖动排序';el.append(grip);
+ }
+ for(const parent of new Set(chosen.map(e=>e.parentElement))){
+  let base=[];const end=()=>{if(base.length>1)groups.push({parent,base});base=[]};
+  for(const el of parent.children){if(chosen.includes(el))base.push(el.dataset.pbb);else end()}end();
+ }
+ for(const card of chosen){const owner=card.dataset.pbb;
+  for(const parent of [card,...card.querySelectorAll('section,div,ul,ol,blockquote')]){
+   let base=[];function end(){if(base.length>1){const g={parent,base,owner};inside.push(g);const saved=notes[owner]?.inner?.find(o=>o.base.join()===base.join());if(saved&&saved.seq.slice().sort().join()===base.slice().sort().join())sequence(g,saved.seq)}base=[]}
+   for(const el of [...parent.children]){if(el.matches('h1,h2,h3,h4,h5,h6,p,ul,ol,li,figure,blockquote,pre,div,section')&&el.dataset.pbb)base.push(el.dataset.pbb);else end()}end()
+  }
+ }
+ try{for(const o of JSON.parse(localStorage.getItem('pbb:order:'+doc.hash)||'[]')){const g=groups.find(g=>g.base.join()===o.slots.join());if(g&&[...o.sequence].sort().join()===[...g.base].sort().join())sequence(g,o.sequence)}}catch{}
+ for(const el of chosen){const grip=el.querySelector(':scope > [data-bang-grip]');if(!groups.some(g=>g.base.includes(el.dataset.pbb)))grip.hidden=true}
+ $('outline').onchange();list();
+ frame.addEventListener('paste',e=>{if(!e.target.closest('[data-bang-edit]'))paste(e)});
+ frame.addEventListener('click',e=>{if(!e.target.closest('[data-bang-edit]'))e.preventDefault()},true);
+ frame.addEventListener('dragstart',e=>e.preventDefault());
+ frame.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-bang-card]');if(!el||e.button!==0||e.target.closest('[data-bang-edit]'))return;
+  const owner=el.dataset.pbb;if(deep&&owner!==deep)return;select(owner);const target=deep?e.target.closest('[data-bang-inner]'):el;if(!target)return;const id=target.dataset.pbb;
+  if(e.target.closest('input,textarea,select,button:not([data-bang-grip]),[contenteditable=true]'))return;
+  const g=(deep?inside:groups).find(g=>g.base.includes(id));if(!g)return;
+  drag={id,g,start:e.clientY,sx:e.clientX,y:e.clientY,x:e.clientX,pid:e.pointerId,original:ids(g),animations:new Map()};
+ });
+ function paint(){
+  const d=drag;if(!d?.lift)return;
+  const el=element(d.id), peers=ids(d.g).map(element), at=peers.indexOf(el), box=el.getBoundingClientRect();
+  const step=d.y>box.bottom?1:d.y<box.top?-1:0;
+  let dest=at;
+  for(let i=at+step;step&&i>=0&&i<peers.length;i+=step){
+   const peer=peers[i],r=peer.getBoundingClientRect();
+   const ty=d.animations.get(peer)?.playState==='running'?new DOMMatrixReadOnly(frame.defaultView.getComputedStyle(peer).transform).m42:0;
+   if(step>0?d.y<r.top-ty+Math.min(36,r.height/2):d.y>r.bottom-ty-Math.min(36,r.height/2))break;
+   dest=i;
+  }
+  if(dest!==at){
+   const old=new Map(peers.filter(p=>p!==el).map(p=>[p,p.getBoundingClientRect().top]));
+   for(const an of d.animations.values())an.cancel();d.animations.clear();
+   if(step>0)peers[dest].after(el);else peers[dest].before(el);
+   if(!frame.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    for(const [p,top] of old){const dy=top-p.getBoundingClientRect().top;if(Math.abs(dy)>0.5)d.animations.set(p,p.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],{duration:285,easing:'cubic-bezier(.18,.84,.18,1)'}))}
+  }
+  d.gx=d.x-d.ox;d.gy=d.y-d.oy;d.badge.style.transform='translate3d('+d.gx+'px,'+d.gy+'px,0)';
+
+ }
+ function tick(){if(!drag?.lift)return;const h=frame.defaultView.innerHeight,y=drag.y;
+  if(y<45||y>h-45)frame.defaultView.scrollBy(0,y<45?-14:14);paint();drag.raf=requestAnimationFrame(tick)}
+ frame.addEventListener('pointermove',e=>{
+  const d=drag;if(!d||d.pid!==e.pointerId)return;d.y=e.clientY;d.x=e.clientX;
+  if(!d.lift&&Math.hypot(d.y-d.start,d.x-d.sx)>=6){
+   d.lift=true;const el=element(d.id);frame.documentElement.setPointerCapture(e.pointerId);frame.getSelection()?.removeAllRanges();
+   const r=el.getBoundingClientRect();d.ox=d.sx-r.left;d.oy=d.start-r.top;
+   d.badge=frame.createElement('div');const ghost=el.cloneNode(true);for(const c of [ghost,...ghost.querySelectorAll('*')]){for(const k of [...c.attributes].map(a=>a.name))if(k==='id'||k==='data-pbb'||k==='data-selected'||k.startsWith('data-bang-'))c.removeAttribute(k)}
+   ghost.style.cssText+=';margin:0!important;position:relative!important;inset:auto!important;box-sizing:border-box!important;width:100%!important;height:100%!important;pointer-events:none!important;background-color:'+((frame.defaultView.getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')?'#fffdf7':frame.defaultView.getComputedStyle(el).backgroundColor);
+   ghost.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('拖动排序'))b.remove()});
+   d.badge.style.cssText='position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;border-radius:9px;overflow:hidden;box-shadow:0 15px 40px #172f3740,0 2px 7px #172f3728;will-change:transform;width:'+r.width+'px;height:'+r.height+'px';d.badge.append(ghost);frame.body.append(d.badge);
+   d.reduced=frame.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!d.reduced)ghost.animate([{opacity:.8,scale:'.995'},{opacity:1,scale:'1'}],{duration:130});
+   d.prevPos=el.style.position;if(frame.defaultView.getComputedStyle(el).position==='static')el.style.position='relative';
+   d.slot=frame.createElement('div');d.slot.dataset.bangSlot='';d.slot.textContent='松开，将卡片放在这里';el.append(d.slot);frame.documentElement.classList.add('bang-sorting');tick();
+  }else paint();
+ });
+ function finish(commit){const d=drag;if(!d)return;drag=null;
+  if(d.lift){cancelAnimationFrame(d.raf);d.slot.remove();element(d.id).style.position=d.prevPos;frame.documentElement.classList.remove('bang-sorting');if(!commit)sequence(d.g,d.original);
+   const r=element(d.id).getBoundingClientRect(),ghost=d.badge;
+   if(d.reduced)ghost.remove();else ghost.animate([{transform:ghost.style.transform,opacity:1},{transform:'translate3d('+r.left+'px,'+r.top+'px,0)',opacity:.93}],{duration:185,easing:'cubic-bezier(.18,.84,.22,1)',fill:'forwards'}).finished.then(()=>ghost.remove(),()=>ghost.remove())}
+  update();
+ }
+ frame.addEventListener('pointerup',()=>finish(true));for(const event of ['pointercancel','lostpointercapture'])frame.addEventListener(event,()=>finish(false));frame.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)finish(false)});
+ frame.addEventListener('dblclick',e=>{
+  const el=e.target.closest('[data-bang-card]');if(!el||e.target.closest('[data-bang-edit],[data-bang-grip]'))return;
+  const id=el.dataset.pbb,rs=records[id],caret=frame.caretRangeFromPoint?.(e.clientX,e.clientY);
+  let i=rs.findIndex(r=>r.node===caret?.startContainer&&e.target.contains(r.node));
+  if(i<0)i=rs.findIndex(r=>r.node.parentElement===e.target);if(i<0)return;
+  e.preventDefault();select(id);const r=rs[i],span=frame.createElement('span');span.dataset.bangEdit='';span.contentEditable='plaintext-only';span.textContent=r.node.data;r.node.replaceWith(span);span.focus();
+  const range=frame.createRange();range.selectNodeContents(span);const selection=frame.getSelection();selection.removeAllRanges();selection.addRange(range);
+  let cancel=false;span.onkeydown=k=>{if(!k.isComposing&&['Escape','Enter'].includes(k.key)){k.preventDefault();cancel=k.key==='Escape';span.blur()}};
+  span.onblur=()=>{if(!cancel){r.node.data=span.textContent;const changes=note(id).texts??={};if(r.node.data===r.original)delete changes[i];else changes[i]=r.node.data}span.replaceWith(r.node);update()};
+ });
+}
+async function init(){doc=await(await fetch('/document')).json();$('filename').textContent=doc.name;try{for(const n of JSON.parse(localStorage.getItem('pbb:card-v2:'+doc.hash)||'[]')) notes[n.id]=n}catch{}
+const view=$('view');view.onload=setup;
+const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\' \'self\'; img-src data: \'self\'; form-action \'none\'; frame-src \'none\'"><base href="/assets/">';
+view.srcdoc='<!doctype html>'+policy+doc.preview.replace(/^\s*<!doctype[^>]*>/i,'');}
+init().catch(e=>$('status').textContent=e.message);
+</script></html>
