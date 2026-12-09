@@ -1,0 +1,25 @@
+{
+  "name": "dsh-plugin-pagebigbang",
+  "version": "0.1.1",
+  "description": "Edit HTML report sections, review changes and export clean HTML.",
+  "homepage": "https://woshidawenxi.github.io/PageBigBang-Skill/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Woshidawenxi/PageBigBang-Skill.git"
+  },
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "./dsh/index.js",
+  "files": [
+    "dsh",
+    "pagebigbang/SKILL.md",
+    "pagebigbang/scripts/*.py",
+    "pagebigbang/assets",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    }
+  }
+}
