@@ -4,9 +4,11 @@
 
 ## How it works
 
-Page BigBang Skill lets you edit an HTML report where you read it. If the key finding is buried under the methodology, drag it to the top. If a heading needs one word changed, double-click it and type.
+Drag the finding to the top of your report, then double-click its heading to edit it. For changes you want your agent to make, pin a comment and a screenshot to the chart. Copy the notes into one brief and paste it into your agent chat.
 
-[![Move a finding to the top, edit a heading and split a card into two](docs/overview/en-editing.png)](https://woshidawenxi.github.io/PageBigBang-Skill/)
+[![Drag the finding above the chart](docs/overview/live/en-01-wide.png)](docs/overview/live/en-01-wide.png) | [![Edit the heading inside the card](docs/overview/live/en-02-wide.png)](docs/overview/live/en-02-wide.png)
+:---: | :---:
+[![Pin a screenshot and comment to the chart](docs/overview/live/en-03-wide.png)](docs/overview/live/en-03-wide.png) | [![Copy both notes into one revision brief](docs/overview/live/en-04-wide.png)](docs/overview/live/en-04-wide.png)
 
 ## Install
 

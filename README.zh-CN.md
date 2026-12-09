@@ -2,11 +2,13 @@
 
 [English guide](https://woshidawenxi.github.io/PageBigBang-Skill/) · [中文说明页](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html) · [中文 README](README.zh-CN.md)
 
-## 怎么用
+## 工作原理
 
-读周报时，最重要的结论埋在过程说明后面？把结论卡拖到首屏。标题只差一个词？双击就地改字。Page BigBang Skill 让你直接在 Agent 生成的 HTML 报告和看板上做这些调整。
+先把周报里的结论拖到首屏，再双击改标题。遇到需要 Agent 帮忙的地方，就在对应图表上写备注、贴截图。几处改完，一次复制到对话框，每条意见都带着自己的源码位置。
 
-[![拖动结论卡、编辑标题、切分长卡](docs/overview/cn-editing.png)](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html)
+[![把结论卡拖到图表前](docs/overview/live/zh-01-wide.png)](docs/overview/live/zh-01-wide.png) | [![二次炸开，双击改标题](docs/overview/live/zh-02-wide.png)](docs/overview/live/zh-02-wide.png)
+:---: | :---:
+[![把意见和截图贴在图表上](docs/overview/live/zh-03-wide.png)](docs/overview/live/zh-03-wide.png) | [![把两块的备注复制成一份修改指令](docs/overview/live/zh-04-wide.png)](docs/overview/live/zh-04-wide.png)
 
 ## 安装与启用
 
