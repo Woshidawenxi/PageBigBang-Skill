@@ -1,10 +1,16 @@
-# Page BigBang Skill
+[![Page BigBang Skill — AI drafts. You edit.](docs/overview/en.png)](https://woshidawenxi.github.io/PageBigBang-Skill/)
 
-**Bang! Make your agent’s HTML reports and dashboards editable.**
+[Try the interactive guide](https://woshidawenxi.github.io/PageBigBang-Skill/) · [中文原理页](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html) · [中文 README](README.zh-CN.md)
 
-[Try the English guide](https://woshidawenxi.github.io/PageBigBang-Skill/) · [中文手册](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html) · [中文 README](README.zh-CN.md)
+## How it works
 
-Your agent finished the report. The finding you care about is three sections down. Click the cloud, drag that card to the top, and keep reading.
+The most important finding in your weekly report is three screens down. Open BigBang and drag the finding to the top. The surrounding cards slide into place.
+
+1. **Move a section.** Click the cloud once to rearrange whole cards.
+2. **Edit inside it.** Click again to rewrite a heading, move a paragraph, or split a long card in two.
+3. **Hand off the rest.** Pin a comment or screenshot to the relevant block. Copy the collected notes and source locations into your agent chat. Save keeps your edits in this browser and leaves the original HTML intact.
+
+[Download English skill](https://github.com/Woshidawenxi/PageBigBang-Skill/releases/download/v0.1.0/PageBigBang-EN.zip) · [下载中文 Skill](https://github.com/Woshidawenxi/PageBigBang-Skill/releases/download/v0.1.0/PageBigBang-CN.zip)
 
 ## Install
 

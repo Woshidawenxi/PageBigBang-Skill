@@ -1,12 +1,14 @@
-# Page BigBang Skill
+[![Page BigBang Skill — AI 出稿，你来改。](docs/overview/cn.png)](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html)
 
-**砰！让 Agent 生成的 HTML 报告和看板都能直接改。**
+[打开可操作的中文原理页](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html) · [English](README.md)
 
-[English](README.md) · [打开中文手册](https://woshidawenxi.github.io/PageBigBang-Skill/guide-cn.html)
+## 直接在 HTML 报告上改
 
-PageBigBang 让读报告的人直接调整 HTML 的结构，也能把需要模型处理的意见准确挂到某一块。普通阅读时保留原页面和交互。只在点击侧边的蘑菇云后进入编辑。
+周报最重要的结论埋在第三屏？点一下蘑菇云，把整张结论卡拖到开头。再点一次，就能在卡片里改标题、移动段落，或把下周计划切成单独一张卡。
 
-[打开产品方案、工作原理和验收说明](docs/guide-cn.html) · [交互设计](DESIGN.md) · [中文安装包](dist/PageBigBang-CN.zip) · [English package](dist/PageBigBang-EN.zip)
+![工作原理，从页面编辑到保存与批注交接](docs/overview/how-it-works-cn.png)
+
+[Download English skill](https://github.com/Woshidawenxi/PageBigBang-Skill/releases/download/v0.1.0/PageBigBang-EN.zip) · [下载中文 Skill](https://github.com/Woshidawenxi/PageBigBang-Skill/releases/download/v0.1.0/PageBigBang-CN.zip)
 
 ## 安装与启用
 
